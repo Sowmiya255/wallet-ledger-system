@@ -1,10 +1,15 @@
-// routes/walletRoutes.js
-import express from 'express';
+import express from "express";
+import { verifyToken } from "../middleware/authMiddleware.js";
+import { addFunds } from "../controllers/addFundsController.js";
+import { deductFunds } from "../controllers/deductFundsController.js";
+import { getTransactionHistory } from "../controllers/transactionHistoryController.js";
+import { checkout } from "../controllers/checkoutController.js";
+
 const router = express.Router();
 
-// temporary test route to confirm it works
-router.get('/', (req, res) => {
-  res.send('Wallet routes working ✅');
-});
+router.post("/add", verifyToken, addFunds);
+router.post("/deduct", verifyToken, deductFunds);
+router.get("/history", verifyToken, getTransactionHistory);
+router.post("/checkout", verifyToken, checkout);
 
 export default router;
