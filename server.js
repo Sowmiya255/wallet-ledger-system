@@ -1,4 +1,3 @@
-// server.js
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import dotenv from 'dotenv';
@@ -15,10 +14,17 @@ app.use(cookieParser());
 app.use('/auth', authRoutes);
 app.use('/wallet', walletRoutes);
 
-// Default route
+// Root route
 app.get('/', (req, res) => {
-  res.send('Wallet system backend running 🚀');
+  res.send('Wallet System Backend Running 🚀');
 });
 
+// 🧩 Debug route — to check headers from Postman
+app.get('/debug', (req, res) => {
+  console.log("🧩 Full headers received:", req.headers);
+  res.json({ headers: req.headers });
+});
+
+// Start the server
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`✅ Server running on port ${PORT}`));
