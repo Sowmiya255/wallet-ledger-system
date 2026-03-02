@@ -3,18 +3,19 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { pool } from '../db.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'mysecretkey';
+const JWT_SECRET = process.env.JWT_SECRET;
 
-// 🧾 Register new user
+// Register new user
 export const registerUser = async (req, res) => {
   const { name, email, password } = req.body;
+  let conn;
   if (!name || !email || !password) {
     return res.status(400).json({ message: 'All fields are required' });
   }
 
   try {
     const hashedPassword = await bcrypt.hash(password, 10);
-    const conn = await pool.getConnection();
+    conn = await pool.getConnection();
     await conn.beginTransaction();
 
     // insert user
@@ -28,15 +29,21 @@ export const registerUser = async (req, res) => {
     // create wallet for the user
     await conn.query('INSERT INTO wallet (user_id, balance) VALUES (?, ?)', [userId, 0]);
     await conn.commit();
-    conn.release();
 
     res.status(201).json({ message: 'User registered successfully' });
   } catch (err) {
+    if (conn) {
+      await conn.rollback();
+    }
     if (err.code === 'ER_DUP_ENTRY') {
       return res.status(400).json({ message: 'Email already exists' });
     }
     console.error(err);
     res.status(500).json({ message: 'Registration failed' });
+  } finally {
+    if (conn) {
+      conn.release();
+    }
   }
 };
 
@@ -47,6 +54,9 @@ export const loginUser = async (req, res) => {
     return res.status(400).json({ message: 'Email and password required' });
 
   try {
+    if (!JWT_SECRET) {
+      return res.status(500).json({ message: 'Server auth configuration error' });
+    }
     const [rows] = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
     if (rows.length === 0)
       return res.status(404).json({ message: 'User not found' });
@@ -64,7 +74,7 @@ export const loginUser = async (req, res) => {
   }
 };
 
-// 👤 Get logged-in user info
+//  Get logged-in user info
 export const getProfile = async (req, res) => {
   try {
     const [user] = await pool.query('SELECT id, name, email FROM users WHERE id = ?', [req.userId]);
