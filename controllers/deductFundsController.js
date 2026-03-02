@@ -1,33 +1,71 @@
-// controllers/deductFundsController.js
 import { pool as db } from "../db.js";
+import { isPositiveAmount, toAmount } from "../utils/money.js";
 
 export const deductFunds = async (req, res) => {
   const userId = req.userId;
-  const { amount, description } = req.body;
+  const { amount, description, transactionRef } = req.body;
+  const numericAmount = toAmount(amount);
+  const idempotencyKey = transactionRef || req.header("Idempotency-Key");
+  let conn;
 
   try {
-    if (!amount || amount <= 0)
+    if (!isPositiveAmount(numericAmount)) {
       return res.status(400).json({ message: "Invalid amount" });
+    }
 
-    const [rows] = await db.query("SELECT balance FROM wallet WHERE user_id = ?", [userId]);
-    if (rows.length === 0)
+    conn = await db.getConnection();
+    await conn.beginTransaction();
+
+    const [rows] = await conn.query(
+      "SELECT balance FROM wallet WHERE user_id = ? FOR UPDATE",
+      [userId]
+    );
+    if (rows.length === 0) {
+      await conn.rollback();
       return res.status(404).json({ message: "Wallet not found" });
+    }
 
-    if (rows[0].balance < amount)
+    const currentBalance = Number(rows[0].balance);
+    const normalizedAmount = numericAmount;
+
+    if (normalizedAmount > currentBalance) {
+      await conn.rollback();
       return res.status(400).json({ message: "Insufficient balance" });
+    }
 
-    const newBalance = rows[0].balance - parseFloat(amount);
+    const newBalance = currentBalance - normalizedAmount;
 
-    await db.query("UPDATE wallet SET balance = ?, updated_at = NOW() WHERE user_id = ?", [newBalance, userId]);
-
-    await db.query(
-      "INSERT INTO ledger (user_id, type, amount, description, created_at) VALUES (?, 'debit', ?, ?, NOW())",
-      [userId, amount, description || "Funds deducted"]
+    await conn.query(
+      "UPDATE wallet SET balance = ?, updated_at = NOW() WHERE user_id = ?",
+      [newBalance, userId]
     );
 
-    res.json({ message: "Funds deducted successfully", newBalance });
+    await conn.query(
+      "INSERT INTO ledger (user_id, type, amount, description, ref_id, created_at) VALUES (?, 'debit', ?, ?, ?, NOW())",
+      [userId, normalizedAmount, description || "Wallet deduction", idempotencyKey || null]
+    );
+
+    await conn.commit();
+    res.json({
+      message: "Amount deducted successfully",
+      deducted: normalizedAmount.toFixed(2),
+      newBalance: newBalance.toFixed(2)
+    });
   } catch (error) {
+    if (conn) {
+      await conn.rollback();
+    }
+    if (error.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({
+        message: "Duplicate transaction",
+        detail: "Use a unique Idempotency-Key or transactionRef."
+      });
+    }
     console.error("Error deducting funds:", error);
     res.status(500).json({ message: "Server error" });
+  } finally {
+    if (conn) {
+      conn.release();
+    }
   }
 };
