@@ -1,11 +1,17 @@
 import { pool as db } from "../db.js";
 import { isPositiveAmount, toAmount } from "../utils/money.js";
+import { resolveTransactionRef } from "../utils/transactionRef.js";
+import {
+  buildDeductLedgerEntries,
+  isBalancedLedgerEntries
+} from "../utils/ledgerEntries.js";
+import { resolveCounterpartyUserId } from "../utils/counterparty.js";
 
 export const deductFunds = async (req, res) => {
   const userId = req.userId;
-  const { amount, description, transactionRef } = req.body;
+  const { amount, description } = req.body;
   const numericAmount = toAmount(amount);
-  const idempotencyKey = transactionRef || req.header("Idempotency-Key");
+  const idempotencyKey = resolveTransactionRef(req, "deduct");
   let conn;
 
   try {
@@ -15,6 +21,7 @@ export const deductFunds = async (req, res) => {
 
     conn = await db.getConnection();
     await conn.beginTransaction();
+    const counterpartyUserId = await resolveCounterpartyUserId(conn, userId);
 
     const [rows] = await conn.query(
       "SELECT balance FROM wallet WHERE user_id = ? FOR UPDATE",
@@ -40,14 +47,30 @@ export const deductFunds = async (req, res) => {
       [newBalance, userId]
     );
 
-    await conn.query(
-      "INSERT INTO ledger (user_id, type, amount, description, ref_id, created_at) VALUES (?, 'debit', ?, ?, ?, NOW())",
-      [userId, normalizedAmount, description || "Wallet deduction", idempotencyKey || null]
-    );
+    const ledgerEntries = buildDeductLedgerEntries({
+      transactionRef: idempotencyKey,
+      userId,
+      counterpartyUserId,
+      amount: normalizedAmount,
+      description
+    });
+    if (!isBalancedLedgerEntries(ledgerEntries)) {
+      await conn.rollback();
+      return res.status(500).json({ message: "Unbalanced ledger entries detected" });
+    }
+
+    for (const entry of ledgerEntries) {
+      await conn.query(
+        "INSERT INTO ledger (user_id, type, amount, description, ref_id, created_at) VALUES (?, ?, ?, ?, ?, NOW())",
+        [entry.userId, entry.type, entry.amount, entry.description, entry.refId]
+      );
+    }
 
     await conn.commit();
     res.json({
       message: "Amount deducted successfully",
+      transactionRef: idempotencyKey,
+      ledgerEntriesPosted: ledgerEntries.length,
       deducted: normalizedAmount.toFixed(2),
       newBalance: newBalance.toFixed(2)
     });
@@ -58,7 +81,7 @@ export const deductFunds = async (req, res) => {
     if (error.code === "ER_DUP_ENTRY") {
       return res.status(409).json({
         message: "Duplicate transaction",
-        detail: "Use a unique Idempotency-Key or transactionRef."
+        detail: "Retry with the same request key only once, or send a new key for a new transaction."
       });
     }
     console.error("Error deducting funds:", error);

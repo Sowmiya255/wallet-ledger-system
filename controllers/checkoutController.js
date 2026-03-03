@@ -1,14 +1,19 @@
 import { pool as db } from "../db.js";
 import { isExactSplit, isNonNegativeAmount, isPositiveAmount, toAmount } from "../utils/money.js";
+import { resolveTransactionRef } from "../utils/transactionRef.js";
+import {
+  buildCheckoutLedgerEntries,
+  isBalancedLedgerEntries
+} from "../utils/ledgerEntries.js";
+import { resolveCounterpartyUserId } from "../utils/counterparty.js";
 
 export const checkout = async (req, res) => {
   const userId = req.userId;
-  const { walletAmount, cardAmount, total, transactionRef } = req.body;
+  const { walletAmount, cardAmount, total } = req.body;
   const walletPart = toAmount(walletAmount || 0);
   const cardPart = toAmount(cardAmount || 0);
   const totalAmount = toAmount(total);
-  const idempotencyKey = transactionRef || req.header("Idempotency-Key");
-  const systemUserId = Number(process.env.SYSTEM_USER_ID || 0);
+  const idempotencyKey = resolveTransactionRef(req, "checkout");
   let conn;
 
   try {
@@ -29,6 +34,7 @@ export const checkout = async (req, res) => {
 
     conn = await db.getConnection();
     await conn.beginTransaction();
+    const systemUserId = await resolveCounterpartyUserId(conn, userId);
 
     const [rows] = await conn.query(
       "SELECT balance FROM wallet WHERE user_id = ? FOR UPDATE",
@@ -51,25 +57,22 @@ export const checkout = async (req, res) => {
       [newBalance, userId]
     );
 
-    const walletDebitRef = idempotencyKey ? `${idempotencyKey}:wallet-debit` : null;
-    await conn.query(
-      "INSERT INTO ledger (user_id, type, amount, description, ref_id, created_at) VALUES (?, 'debit', ?, 'Checkout Payment (Wallet)', ?, NOW())",
-      [userId, walletPart, walletDebitRef]
-    );
-
-    if (walletPart > 0 && systemUserId > 0) {
-      const systemCreditRef = idempotencyKey ? `${idempotencyKey}:system-credit` : null;
-      await conn.query(
-        "INSERT INTO ledger (user_id, type, amount, description, ref_id, created_at) VALUES (?, 'credit', ?, ?, ?, NOW())",
-        [systemUserId, walletPart, `Received from user ${userId}`, systemCreditRef]
-      );
+    const ledgerEntries = buildCheckoutLedgerEntries({
+      transactionRef: idempotencyKey,
+      userId,
+      counterpartyUserId: systemUserId,
+      walletAmount: walletPart,
+      cardAmount: cardPart
+    });
+    if (!isBalancedLedgerEntries(ledgerEntries)) {
+      await conn.rollback();
+      return res.status(500).json({ message: "Unbalanced ledger entries detected" });
     }
 
-    if (cardPart > 0) {
-      const cardRef = idempotencyKey ? `${idempotencyKey}:card` : null;
+    for (const entry of ledgerEntries) {
       await conn.query(
-        "INSERT INTO ledger (user_id, type, amount, description, ref_id, created_at) VALUES (?, 'debit', ?, 'Checkout Payment (Card Portion)', ?, NOW())",
-        [userId, cardPart, cardRef]
+        "INSERT INTO ledger (user_id, type, amount, description, ref_id, created_at) VALUES (?, ?, ?, ?, ?, NOW())",
+        [entry.userId, entry.type, entry.amount, entry.description, entry.refId]
       );
     }
 
@@ -77,6 +80,8 @@ export const checkout = async (req, res) => {
 
     res.json({
       message: "Checkout successful",
+      transactionRef: idempotencyKey,
+      ledgerEntriesPosted: ledgerEntries.length,
       paidByWallet: walletPart.toFixed(2),
       paidByCard: cardPart.toFixed(2),
       total: totalAmount.toFixed(2),
@@ -89,7 +94,7 @@ export const checkout = async (req, res) => {
     if (error.code === "ER_DUP_ENTRY") {
       return res.status(409).json({
         message: "Duplicate transaction",
-        detail: "Use a unique Idempotency-Key or transactionRef."
+        detail: "Retry with the same request key only once, or send a new key for a new transaction."
       });
     }
     console.error("Error during checkout:", error);

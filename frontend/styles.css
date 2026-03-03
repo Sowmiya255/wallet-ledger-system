@@ -1,0 +1,138 @@
+:root {
+  --panel: #fffaf0;
+  --line: #d9d0bf;
+  --text: #202329;
+  --brand: #d9692a;
+  --brand-dark: #b44d16;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--text);
+  font-family: "Space Grotesk", sans-serif;
+  background:
+    radial-gradient(circle at 12% 8%, #ffe8b9 0%, transparent 35%),
+    radial-gradient(circle at 90% 20%, #ffd6d6 0%, transparent 45%),
+    linear-gradient(155deg, #f1e9db 0%, #f9f4ec 65%, #f2ecdf 100%);
+}
+
+h1,
+h2,
+h3 {
+  font-family: "Source Serif 4", serif;
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.78rem;
+  color: #6f4f2f;
+}
+
+.hero {
+  border-radius: 18px;
+  color: #fff;
+  background: linear-gradient(145deg, #1f2530, #313a49 60%, #202833);
+  box-shadow: 0 12px 28px rgba(15, 18, 24, 0.18);
+}
+
+.panel {
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 8px 18px rgba(32, 35, 41, 0.08);
+}
+
+.topbar h1 {
+  font-size: 1.8rem;
+}
+
+.panel-title {
+  font-size: 1.35rem;
+  margin-bottom: 1rem;
+}
+
+.btn-brand {
+  background: var(--brand);
+  color: #fff;
+  border: 0;
+}
+
+.btn-brand:hover {
+  background: var(--brand-dark);
+  color: #fff;
+}
+
+.form-control:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 0.2rem rgba(217, 105, 42, 0.2);
+}
+
+.option-btn.active {
+  background: #1f2530;
+  color: #fff;
+  border-color: #1f2530;
+}
+
+.output-box {
+  background: #111720;
+  color: #d6deeb;
+  border: 1px solid #2d3747;
+  border-radius: 12px;
+  padding: 12px;
+  min-height: 110px;
+  white-space: pre-wrap;
+}
+
+.mini-card {
+  background: #f3ecdd;
+  border: 1px solid #dccfb8;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.mini-label {
+  font-size: 0.78rem;
+  color: #68573f;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 4px;
+}
+
+.mini-value {
+  font-size: 0.95rem;
+  font-weight: 700;
+  word-break: break-word;
+}
+
+.summary-box {
+  border: 1px solid #ddd3c2;
+  background: #f8f3e8;
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: #2b2f35;
+}
+
+.status-box {
+  border: 1px solid #ded4c3;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #f4efe5;
+}
+
+.status-box.success {
+  color: #116a32;
+  border-color: #bfe1cb;
+  background: #eaf8ef;
+}
+
+.status-box.error {
+  color: #8d1736;
+  border-color: #f1bac8;
+  background: #fff0f4;
+}
+
+.table thead th {
+  background: #e8dfd0;
+}
