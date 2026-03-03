@@ -7,7 +7,7 @@ export const getTransactionHistory = async (req, res) => {
 
   try {
     const [transactions] = await db.query(
-      "SELECT type, amount, description, created_at FROM ledger WHERE user_id = ? ORDER BY created_at DESC",
+      "SELECT type, amount, description, ref_id, created_at FROM ledger WHERE user_id = ? ORDER BY created_at DESC",
       [userId]
     );
 

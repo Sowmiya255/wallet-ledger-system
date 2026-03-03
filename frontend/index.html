@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wallet Ledger UI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="container py-4 py-lg-5">
+    <section id="guestSection">
+      <header class="topbar panel p-3 p-lg-4 mb-4 d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+        <div>
+          <p class="eyebrow mb-1">Wallet Ledger System</p>
+          <h1 class="mb-0">Welcome Dashboard</h1>
+        </div>
+        <div class="d-flex gap-2">
+          <button id="openLoginBtn" class="btn btn-dark" type="button">Login</button>
+          <button id="openRegisterBtn" class="btn btn-brand" type="button">Register</button>
+        </div>
+      </header>
+
+      <section class="hero p-4 p-lg-5 mb-4">
+        <h2 class="mb-2">Track your wallet in one place</h2>
+        <p class="mb-0">
+          Start from Login or Register. After login, you will see wallet options like add, deduct, balance, checkout, and history.
+        </p>
+      </section>
+
+      <section id="authSection" class="panel p-4 mb-4">
+        <div class="d-flex gap-2 mb-3">
+          <button id="authLoginTab" class="btn btn-sm btn-dark" type="button">Login Page</button>
+          <button id="authRegisterTab" class="btn btn-sm btn-outline-dark" type="button">Register Page</button>
+        </div>
+
+        <div id="loginView">
+          <h3 class="panel-title">Login</h3>
+          <form id="loginForm" class="row g-3">
+            <div class="col-12 col-md-6">
+              <label class="form-label" for="loginEmail">Email</label>
+              <input id="loginEmail" type="email" class="form-control" required />
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label" for="loginPassword">Password</label>
+              <input id="loginPassword" type="password" class="form-control" required />
+            </div>
+            <div class="col-12">
+              <button class="btn btn-dark w-100 w-md-auto" type="submit">Login</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="registerView" class="d-none">
+          <h3 class="panel-title">Register</h3>
+          <form id="registerForm" class="row g-3">
+            <div class="col-12 col-md-4">
+              <label class="form-label" for="registerName">Name</label>
+              <input id="registerName" class="form-control" required />
+            </div>
+            <div class="col-12 col-md-4">
+              <label class="form-label" for="registerEmail">Email</label>
+              <input id="registerEmail" type="email" class="form-control" required />
+            </div>
+            <div class="col-12 col-md-4">
+              <label class="form-label" for="registerPassword">Password</label>
+              <input id="registerPassword" type="password" class="form-control" required />
+            </div>
+            <div class="col-12">
+              <button class="btn btn-brand w-100 w-md-auto" type="submit">Create Account</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </section>
+
+    <section id="walletSection" class="d-none">
+      <div class="panel p-3 p-lg-4 mb-4 d-flex justify-content-between align-items-center gap-3">
+        <div>
+          <p class="eyebrow mb-1">Wallet Ledger System</p>
+          <h2 class="mb-0">Wallet Dashboard</h2>
+        </div>
+        <button id="logoutBtn" class="btn btn-outline-danger" type="button">Logout</button>
+      </div>
+
+      <div class="panel p-3 p-lg-4 mb-4">
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn btn-outline-dark option-btn active" data-view="add" type="button">Add</button>
+          <button class="btn btn-outline-dark option-btn" data-view="deduct" type="button">Deduct</button>
+          <button class="btn btn-outline-dark option-btn" data-view="balance" type="button">Balance</button>
+          <button class="btn btn-outline-dark option-btn" data-view="checkout" type="button">Checkout</button>
+          <button class="btn btn-outline-dark option-btn" data-view="history" type="button">History</button>
+          <button class="btn btn-outline-dark option-btn" data-view="profile" type="button">Profile</button>
+        </div>
+      </div>
+
+      <div class="panel p-4 mb-4">
+        <h3 class="panel-title">Last Wallet Operation</h3>
+        <p id="operationPlaceholder" class="text-muted mb-0">No operation executed yet.</p>
+        <div id="operationDetails" class="d-none">
+          <div class="row g-3 mb-3">
+            <div class="col-12 col-md-4">
+              <div class="mini-card">
+                <div class="mini-label">Action</div>
+                <div id="opAction" class="mini-value">-</div>
+              </div>
+            </div>
+            <div class="col-12 col-md-4">
+              <div class="mini-card">
+                <div class="mini-label">Transaction Ref</div>
+                <div id="opRef" class="mini-value">-</div>
+              </div>
+            </div>
+            <div class="col-12 col-md-4">
+              <div class="mini-card">
+                <div class="mini-label">Ledger Rows</div>
+                <div id="opLedgerCount" class="mini-value">-</div>
+              </div>
+            </div>
+          </div>
+          <div id="opSummary" class="summary-box">-</div>
+        </div>
+      </div>
+
+      <div id="view-add" class="wallet-view panel p-4 mb-4">
+        <h3 class="panel-title">Add Funds</h3>
+        <form id="addForm" class="row g-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="addAmount">Amount</label>
+            <input id="addAmount" type="number" min="0" step="0.01" class="form-control" required />
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="addDescription">Description</label>
+            <input id="addDescription" class="form-control" />
+          </div>
+          <div class="col-12">
+            <button class="btn btn-brand" type="submit">Add Funds</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="view-deduct" class="wallet-view panel p-4 mb-4 d-none">
+        <h3 class="panel-title">Deduct Funds</h3>
+        <form id="deductForm" class="row g-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="deductAmount">Amount</label>
+            <input id="deductAmount" type="number" min="0" step="0.01" class="form-control" required />
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="deductDescription">Description</label>
+            <input id="deductDescription" class="form-control" />
+          </div>
+          <div class="col-12">
+            <button class="btn btn-danger" type="submit">Deduct Funds</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="view-balance" class="wallet-view panel p-4 mb-4 d-none">
+        <h3 class="panel-title">Balance</h3>
+        <button id="balanceBtn" class="btn btn-dark mb-3" type="button">Get Balance</button>
+        <pre id="balanceOutput" class="output-box mb-0">No balance loaded.</pre>
+      </div>
+
+      <div id="view-checkout" class="wallet-view panel p-4 mb-4 d-none">
+        <h3 class="panel-title">Checkout Split</h3>
+        <form id="checkoutForm" class="row g-3">
+          <div class="col-12 col-md-3">
+            <label class="form-label" for="walletAmount">Wallet Amount</label>
+            <input id="walletAmount" type="number" min="0" step="0.01" class="form-control" required />
+          </div>
+          <div class="col-12 col-md-3">
+            <label class="form-label" for="cardAmount">Card Amount</label>
+            <input id="cardAmount" type="number" min="0" step="0.01" class="form-control" required />
+          </div>
+          <div class="col-12 col-md-3">
+            <label class="form-label" for="checkoutTotal">Total</label>
+            <input id="checkoutTotal" type="number" min="0" step="0.01" class="form-control" required />
+          </div>
+          <div class="col-12">
+            <button class="btn btn-dark" type="submit">Checkout</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="view-history" class="wallet-view panel p-4 mb-4 d-none">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h3 class="panel-title mb-0">History</h3>
+          <button id="historyBtn" class="btn btn-outline-dark" type="button">Refresh</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Amount</th>
+                <th>Description</th>
+                <th>Reference ID</th>
+                <th>Created At</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody">
+              <tr><td colspan="5" class="text-center text-muted">No transactions loaded.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="view-profile" class="wallet-view panel p-4 mb-4 d-none">
+        <h3 class="panel-title">Profile</h3>
+        <button id="profileBtn" class="btn btn-outline-dark mb-3" type="button">Load Profile</button>
+        <pre id="profileOutput" class="output-box mb-0">No profile loaded.</pre>
+      </div>
+    </section>
+
+    <section class="panel p-3 p-lg-4">
+      <strong>Status</strong>
+      <div id="statusBox" class="status-box mt-2">Ready.</div>
+    </section>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
